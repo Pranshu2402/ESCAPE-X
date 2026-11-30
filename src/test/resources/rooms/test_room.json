@@ -1,0 +1,9 @@
+{
+  "id": "t1",
+  "order": 1,
+  "title": "Test Room",
+  "difficulty": "BEGINNER",
+  "timeLimitSeconds": 300,
+  "story": "A test.",
+  "puzzles": [ { "type": "FAKE", "id": "t1p1", "answer": "yes" } ]
+}
