@@ -8,4 +8,6 @@ public sealed interface GameEvent {
     record RoomCompleted(int playerId, String roomId) implements GameEvent {}
     record RoomFailed(int playerId, String roomId) implements GameEvent {}
     record TimerTick(int remainingSeconds) implements GameEvent {}
+    record HintUsed(int playerId, String roomId, String puzzleId) implements GameEvent {}
+    record ScoreChanged(int score) implements GameEvent {}
 }
