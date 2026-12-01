@@ -3,6 +3,7 @@ package com.escapex.services;
 import com.escapex.contract.ProgressRepository;
 import com.escapex.exception.GameDataException;
 import com.escapex.models.GameProgress;
+import com.escapex.models.SessionStats;
 
 import java.sql.SQLException;
 import java.util.Objects;
@@ -21,28 +22,46 @@ public class GameProgressRepository implements ProgressRepository {
 
     @Override
     public Optional<String> loadCurrentRoom(int playerId) {
+        return load(playerId).map(GameProgress::getCurrentRoom);
+    }
+
+    @Override
+    public void saveCurrentRoom(int playerId, String roomId) {
+        GameProgress progress = load(playerId)
+                .orElse(new GameProgress(playerId, roomId, 0, 0, "[]"));
+        progress.setCurrentRoom(roomId);   // keep score, time and inventory unchanged
+        save(progress);
+    }
+
+    @Override
+    public Optional<SessionStats> loadStats(int playerId) {
+        return load(playerId).map(p ->
+                new SessionStats(p.getScore(), p.getElapsedSeconds(), p.getInventoryJson()));
+    }
+
+    @Override
+    public void saveStats(int playerId, SessionStats stats) {
+        GameProgress progress = load(playerId)
+                .orElse(new GameProgress(playerId, null, 0, 0, "[]"));
+        progress.setScore(stats.score());   // keep the current room unchanged
+        progress.setElapsedSeconds(stats.elapsedSeconds());
+        progress.setInventoryJson(stats.inventoryJson());
+        save(progress);
+    }
+
+    private Optional<GameProgress> load(int playerId) {
         try {
-            GameProgress saved = service.loadProgress(playerId);
-            return saved == null ? Optional.empty() : Optional.ofNullable(saved.getCurrentRoom());
+            return Optional.ofNullable(service.loadProgress(playerId));
         } catch (SQLException e) {
             throw new GameDataException("Could not load progress for player " + playerId, e);
         }
     }
 
-    @Override
-    public void saveCurrentRoom(int playerId, String roomId) {
+    private void save(GameProgress progress) {
         try {
-            GameProgress saved = service.loadProgress(playerId);
-            if (saved == null) {
-                saved = new GameProgress(playerId, roomId, 0, 0, "[]");
-            } else {
-                // Only change the room: saveProgress() overwrites the whole record,
-                // so score, time and inventory must be kept as they are.
-                saved.setCurrentRoom(roomId);
-            }
-            service.saveProgress(saved);
+            service.saveProgress(progress);
         } catch (SQLException e) {
-            throw new GameDataException("Could not save progress for player " + playerId, e);
+            throw new GameDataException("Could not save progress for player " + progress.getPlayerId(), e);
         }
     }
 }
